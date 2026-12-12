@@ -1,45 +1,121 @@
-name: 编译luci-app-airoha-npu
+name: 编译luci-app-airoha-npu (APK包)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release 标签（留空则使用当天日期）'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
- build:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v3
-      - name: 下载工具链
+      - uses: actions/checkout@v4
+      - name: 安装依赖 zstd + 编译必备
+        run: |
+          sudo apt update
+          sudo apt install -y zstd build-essential libncurses-dev git wget jq
+      - name: 下载【APK主线SDK】&解压(zstd)
         run: |
           sudo timedatectl set-timezone Asia/Shanghai
-          wget -qO /opt/sdk.tar.xz https://downloads.openwrt.org/releases/22.03.5/targets/rockchip/armv8/openwrt-sdk-22.03.5-rockchip-armv8_gcc-11.2.0_musl.Linux-x86_64.tar.xz
-          tar -xJf /opt/sdk.tar.xz -C /opt
-          git clone https://github.com/h70076000/luci-app-airoha-npu.git /opt/alist
-          cd /opt/openwrt-sdk*/package
-          cp -R /opt/alist/luci-app-airoha-npu .
-          cd /opt/openwrt-sdk*
+          # 主线 airoha/an7583 SDK 为 APK 包体系，文件名含 gcc 版本号会随快照更新变化，动态解析
+          BASE_URL=https://downloads.openwrt.org/snapshots/targets/airoha/an7583
+          SDK_NAME=$(wget -qO- "$BASE_URL/" | grep -oE 'openwrt-sdk-[^"]*\.tar\.zst' | head -1)
+          if [ -z "$SDK_NAME" ]; then
+            echo "::error::未在 $BASE_URL 找到 SDK 下载链接"
+            exit 1
+          fi
+          wget -qO /opt/sdk.tar.zst "$BASE_URL/$SDK_NAME"
+          tar -I zstd -xf /opt/sdk.tar.zst -C /opt
+
+      - name: 放入本仓库源码并准备 feeds
+        run: |
+          set -e
+          SDK_DIR=$(echo /opt/openwrt-sdk*)
+          # 只拷贝根目录的标准包结构，避免嵌套旧 Makefile（include ../../luci.mk）在 SDK 中报错
+          mkdir -p "$SDK_DIR/package/luci-app-airoha-npu"
+          cp -R Makefile LICENSE htdocs po root "$SDK_DIR/package/luci-app-airoha-npu/"
+          cd "$SDK_DIR"
           ./scripts/feeds update -a
+          ./scripts/feeds install -a
           make defconfig
+
       - name: 开始编译
         run: |
+          set -eo pipefail
           cd /opt/openwrt-sdk*
-          make package/luci-app-airoha-npu/compile V=s -j1
-          cd /opt/openwrt-sdk*/bin/packages/aarch64_generic/base
-          ls
-          echo "build_time=$(date '+%Y年%m月%d日%H:%M:%S' | jq -sRr @uri)" >> $GITHUB_ENV
-          echo "tag=$(date '+%Y-%m-%d')" >> $GITHUB_ENV
-      - name: 发布
-        uses: softprops/action-gh-release@v1
+          make package/luci-app-airoha-npu/compile V=s -j$(nproc) 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          # 收集主包与各语言包（含 luci-i18n-airoha-npu-zh-cn 中文包）
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          find bin \( -name "luci-app-airoha-npu*.apk" -o -name "luci-i18n-airoha-npu*.apk" \) \
+            -exec cp -v {} "$GITHUB_WORKSPACE/out/" \;
+          if ! ls "$GITHUB_WORKSPACE"/out/*.apk >/dev/null 2>&1; then
+            echo "::error::apk编译产物缺失"
+            exit 1
+          fi
+          ls -l "$GITHUB_WORKSPACE/out"
+
+      - name: 失败时上传编译日志
+        if: failure()
+        uses: actions/upload-artifact@v4
         with:
-            token: ${{ secrets.c8 }}
-            body: |
-             > ![](https://img.shields.io/badge/%E7%BC%96%E8%AF%91%E6%97%B6%E9%97%B4-${{ env.build_time }}-8267?logo=github&labelColor=%E9%A1%BB)![](https://img.shields.io/github/downloads/${{ github.repository }}/${{ env.tag }}/total?label=%E4%B8%8B%E8%BD%BD%E6%AC%A1%E6%95%B0&logo=github)
+          name: build-log
+          path: build.log
+          retention-days: 7
 
+      - name: Upload apk as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-apk
+          path: out/
+          retention-days: 7
 
-               **可从[LEDE仓库](http://mirrors.cloud.tencent.com/lede/) 、[ ImmortalWrt仓库 ](https://mirrors.vsean.net/openwrt/) 找到对应的版本对应的CPU架构**
-               **下载alist.ipk解压二进制程序上传至路由器，不能直接opkg install安装ipk**
+  release:
+    needs: build   # 必须等build完成才跑release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact apk
+        uses: actions/download-artifact@v4
+        with:
+          name: build-apk
+          path: ./out
 
-               部分固件无法启动，可以尝试设置数据目录为外置存储设备里
+      - name: 确定发布标签
+        id: tag
+        env:
+          TZ: Asia/Shanghai
+        run: |
+          TAG="${{ github.event.inputs.release_tag }}"
+          [ -z "$TAG" ] && TAG=$(date '+%Y-%m-%d')
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-            tag_name: ${{ env.tag }}
-            files: /opt/openwrt-sdk*/bin/packages/aarch64_generic/base/*
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ steps.tag.outputs.tag }}
+          generate_release_notes: true
+          files: ./out/*.apk
+          body: |
+            ## 安装说明（主线 APK 包体系固件）
 
+            将 apk 文件上传到路由器后执行：
+            ```sh
+            apk add --allow-untrusted ./luci-app-airoha-npu-*.apk
+            # 中文界面（可选）
+            apk add --allow-untrusted ./luci-i18n-airoha-npu-zh-cn-*.apk
+            ```
+            适用于 OpenWrt 主线快照及 ImmortalWrt 新版（apk 包管理）固件；旧版 opkg/ipk 固件不适用。
+            包为架构无关（PKGARCH=all），EN7581 / AN7583 设备通用。
