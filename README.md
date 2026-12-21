@@ -41,10 +41,10 @@ Real-time monitoring and management dashboard for the Airoha AN7581 and AN7583 S
 
 ### Frame Engine Visualization
 - **PSE Shared Buffer** usage bar (congestion indicator)
-- **GDM port cards** with live TX/RX packet counters and drop counts:
-  - GDM1: Internal Switch (1G LAN3/4)
-  - GDM2: WAN (USXGMII 10G)
-  - GDM4: LAN2 (USXGMII 10G)
+- **GDM port cards** with live TX/RX packet counters and drop counts (Nokia XG-040G-MD mapping):
+  - GDM1: Internal Switch (1G LAN2/3/4)
+  - GDM2: PON WAN
+  - GDM4: LAN1 (2.5G)
 - **CDM offload ratio** bars — HW-forwarded (PPE) vs CPU-path packets
 - **PSE Port Queue Status** grid (P0-P9) with IQ/OQ queue depths and drop counts
 

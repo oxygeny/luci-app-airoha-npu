@@ -60,6 +60,10 @@ var viewCSS = '\
 /* ── Helpers ── */
 var bandNames = ['2.4 GHz', '5 GHz', '6 GHz'];
 
+// Previous WLAN netdev drop total, so interface drops are only highlighted
+// while they are actively growing.
+var lastWifiIfaceDrops;
+
 var psePortMap = [
 	'CDM1', 'GDM1', 'GDM2', 'GDM3', 'PPE1', 'CDM2', 'CDM3', 'CDM4', 'PPE2', 'GDM4'
 ];
@@ -191,16 +195,31 @@ function renderFeDiagram(fe, ti, st) {
 
 	// CDM4/WDMA + WiFi bands grouped
 	var p7 = ports[7] || { iq: 0, oq: 0, drops: 0 };
+	var wifi = fe.wifi || {};
+	// With the 98K NPU RX path active, P7 counts Wi-Fi uplink packets handed to
+	// the host by the NPU (lookup copy release), not packet loss. Real NPU drops
+	// come from wifi.drops; WLAN netdev drops are shown separately and only
+	// highlighted while they keep growing.
+	var npuRxActive = wifi.npu_rx_active !== undefined ? !!wifi.npu_rx_active : !!st.npu_loaded;
+	var curWifiIfaceDrops = wifi.iface_drops || 0;
+	var wifiIfaceDropping = lastWifiIfaceDrops !== undefined && curWifiIfaceDrops > lastWifiIfaceDrops;
+	lastWifiIfaceDrops = curWifiIfaceDrops;
+	var p7Stats = npuRxActive ? [
+		p7.drops > 0 ? E('span', { 'class': 'airoha-npu-muted', 'title': _('Wi-Fi uplink packets not bound in PPE, delivered to the host by the NPU. Not packet loss.') }, _('NPU to host %s').format(fmtK(p7.drops))) : null,
+		(wifi.drops || 0) > 0 ? E('span', { 'class': 'airoha-npu-error', 'title': _('NPU RX descriptor, buffer allocation, or short-frame errors') }, _('Drop %s').format(fmtK(wifi.drops))) : null,
+		curWifiIfaceDrops > 0 ? E('span', { 'class': wifiIfaceDropping ? 'airoha-npu-error' : 'airoha-npu-muted', 'title': _('Wi-Fi netdev interface drops (e.g. idle interface boot/multicast TX drops), not NPU drops') }, _('WLAN %s').format(fmtK(curWifiIfaceDrops))) : null
+	] : [
+		p7.drops > 0 ? E('span', { 'class': 'airoha-npu-error' }, _('Drop %s').format(fmtK(p7.drops))) : null
+	];
 	var cdm4WiFi = E('div', { 'class': 'airoha-npu-card' }, [
 		E('div', { 'style': 'display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:2px' }, [
 			E('span', { 'class': 'airoha-npu-title' }, 'CDM4 / WDMA'),
 			E('span', { 'class': 'airoha-npu-label' }, _('P7 WiFi DMA'))
 		]),
-		E('div', { 'style': 'display:flex;gap:12px;font-size:11px;margin-bottom:8px' }, [
+		E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:12px;font-size:11px;margin-bottom:8px' }, [
 			E('span', { 'class': 'airoha-npu-muted' }, 'IQ '+p7.iq),
-			E('span', { 'class': 'airoha-npu-muted' }, 'OQ '+p7.oq),
-			p7.drops > 0 ? E('span', { 'class': 'airoha-npu-error' }, _('Drop %s').format(fmtK(p7.drops))) : null
-		].filter(Boolean)),
+			E('span', { 'class': 'airoha-npu-muted' }, 'OQ '+p7.oq)
+		].concat(p7Stats).filter(Boolean)),
 		// WiFi bands inside
 		E('div', { 'class': 'airoha-npu-band-grid' }, bandChips)
 	]);
@@ -266,11 +285,11 @@ function renderFeDiagram(fe, ti, st) {
 				E('div', { 'class': 'airoha-npu-bar-fill airoha-npu-bar-'+loadClass(parseFloat(pseP)), 'style': 'width:'+pseP+'%' })
 			])
 		]),
-		// Row 1: GDM ports
+		// Row 1: GDM ports (Nokia XG-040G-MD mapping)
 		E('div', { 'class': 'airoha-npu-grid' }, [
-			gdmCard('gdm1', 'GDM1', _('Internal Switch (1G LAN3/4)'), 'P1'),
-			gdmCard('gdm2', 'GDM2', _('WAN (USXGMII 10G)'), 'P2'),
-			gdmCard('gdm4', 'GDM4', _('LAN2 (USXGMII 10G)'), 'P9')
+			gdmCard('gdm1', 'GDM1', _('Internal Switch (1G LAN2/3/4)'), 'P1'),
+			gdmCard('gdm2', 'GDM2', _('PON WAN'), 'P2'),
+			gdmCard('gdm4', 'GDM4', _('LAN1 (2.5G)'), 'P9')
 		]),
 		// Row 2: CDM1/CDM2 (CPU) + CDM4/WiFi
 		E('div', { 'class': 'airoha-npu-grid' }, [

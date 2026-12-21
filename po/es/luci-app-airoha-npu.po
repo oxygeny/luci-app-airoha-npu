@@ -213,13 +213,13 @@ msgstr "Inactivo"
 msgid "Index"
 msgstr "Índice"
 
-#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:271
-msgid "Internal Switch (1G LAN3/4)"
-msgstr "Conmutador interno (Puertos LAN3 y LAN4 de 1Gbps)"
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:290
+msgid "Internal Switch (1G LAN2/3/4)"
+msgstr "Conmutador interno (Puertos LAN2, LAN3 y LAN4 de 1Gbps)"
 
-#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:273
-msgid "LAN2 (USXGMII 10G)"
-msgstr "LAN2 (USXGMII de 10G)"
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:292
+msgid "LAN1 (2.5G)"
+msgstr "LAN1 (2.5G)"
 
 #: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:217
 msgid "Manages:"
@@ -247,10 +247,18 @@ msgstr "N/A"
 msgid "NPU & Offload Engine"
 msgstr "Motor de descarga y NPU"
 
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:209
+msgid "NPU RX descriptor, buffer allocation, or short-frame errors"
+msgstr "Errores de descriptor RX, asignación de búfer o trama corta de la NPU"
+
 #: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:503
 #: applications/luci-app-airoha-npu/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:432
 msgid "NPU Status"
 msgstr "Estado de la NPU"
+
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:208
+msgid "NPU to host %s"
+msgstr "NPU al host %s"
 
 #: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:524
 #: applications/luci-app-airoha-npu/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:453
@@ -293,6 +301,10 @@ msgstr "Overclock fallido: %s"
 #: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:197
 msgid "P7 WiFi DMA"
 msgstr "P7 WiFi DMA"
+
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:291
+msgid "PON WAN"
+msgstr "WAN PON"
 
 #: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:225
 msgid "PPE Engines"
@@ -375,9 +387,17 @@ msgstr "Tipo"
 msgid "Unknown"
 msgstr "Desconocido"
 
-#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:272
-msgid "WAN (USXGMII 10G)"
-msgstr "WAN (USXGMII de 10G)"
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:210
+msgid "WLAN %s"
+msgstr "WLAN %s"
+
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:210
+msgid "Wi-Fi netdev interface drops (e.g. idle interface boot/multicast TX drops), not NPU drops"
+msgstr "Paquetes descartados de la interfaz de red Wi-Fi (p. ej. descartes de TX multicast al arrancar), no descartes de la NPU"
+
+#: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:208
+msgid "Wi-Fi uplink packets not bound in PPE, delivered to the host by the NPU. Not packet loss."
+msgstr "Paquetes ascendentes de Wi-Fi no vinculados en PPE, entregados al host por la NPU. No es pérdida de paquetes."
 
 #: applications/luci-app-airoha-npu/htdocs/luci-static/resources/view/airoha_npu/status.js:138
 msgid "devmem is not available on this build"

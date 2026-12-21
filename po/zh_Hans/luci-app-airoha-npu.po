@@ -171,11 +171,11 @@ msgstr "空闲"
 msgid "Index"
 msgstr "索引"
 
-msgid "Internal Switch (1G LAN3/4)"
-msgstr "内部交换机（1G LAN3/4）"
+msgid "Internal Switch (1G LAN2/3/4)"
+msgstr "内部交换机（1G LAN2/3/4）"
 
-msgid "LAN2 (USXGMII 10G)"
-msgstr "LAN2（USXGMII 10G）"
+msgid "LAN1 (2.5G)"
+msgstr "LAN1（2.5G）"
 
 msgid "Manages:"
 msgstr "管理："
@@ -198,6 +198,9 @@ msgstr "NPU 与卸载引擎"
 msgid "NPU Clock / Cores"
 msgstr "NPU 时钟 / 核心"
 
+msgid "NPU RX descriptor, buffer allocation, or short-frame errors"
+msgstr "NPU RX 描述符、缓冲分配或短帧错误"
+
 msgid "NPU Firmware Version"
 msgstr "NPU 固件版本"
 
@@ -206,6 +209,9 @@ msgstr "NPU 信息"
 
 msgid "NPU Status"
 msgstr "NPU 状态"
+
+msgid "NPU to host %s"
+msgstr "NPU 回送主机 %s"
 
 msgid "New Flow"
 msgstr "新流"
@@ -242,6 +248,9 @@ msgstr "超频请求失败：%s"
 
 msgid "P7 WiFi DMA"
 msgstr "P7 WiFi DMA"
+
+msgid "PON WAN"
+msgstr "PON WAN"
 
 msgid "PPE Engines"
 msgstr "PPE 引擎"
@@ -312,8 +321,14 @@ msgstr "未绑定："
 msgid "Unknown"
 msgstr "未知"
 
-msgid "WAN (USXGMII 10G)"
-msgstr "WAN（USXGMII 10G）"
+msgid "WLAN %s"
+msgstr "WLAN %s"
+
+msgid "Wi-Fi netdev interface drops (e.g. idle interface boot/multicast TX drops), not NPU drops"
+msgstr "无线网络接口丢弃（例如空闲接口开机时的组播发送丢弃），并非 NPU 丢包"
+
+msgid "Wi-Fi uplink packets not bound in PPE, delivered to the host by the NPU. Not packet loss."
+msgstr "未命中 PPE 绑定的 Wi-Fi 上行包，由 NPU 交给主机，并非丢包。"
 
 msgid "devmem is not available on this build"
 msgstr "当前固件未包含 devmem"
